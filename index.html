@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dockgate</title>
+    <link rel="icon" type="image/png" href="/app-icon.png" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="titlebar" data-tauri-drag-region>
+        <div class="titlebar-left" data-tauri-drag-region>
+          <div class="app-mark" aria-hidden="true">
+            <img src="/app-icon.png" width="22" height="22" alt="Dockgate" />
+          </div>
+          <nav class="menubar" id="menubar" aria-label="Application">
+            <div class="menu">
+              <button type="button" class="menu-trigger" data-menu="file">File</button>
+              <div class="menu-panel" data-panel="file" hidden>
+                <button type="button" data-action="scan-settings">Projects Folder…</button>
+                <button type="button" data-action="refresh">Refresh</button>
+                <div class="menu-sep"></div>
+                <button type="button" data-action="lock">Lock</button>
+                <button type="button" data-action="quit">Quit</button>
+              </div>
+            </div>
+            <div class="menu">
+              <button type="button" class="menu-trigger" data-menu="edit">Edit</button>
+              <div class="menu-panel" data-panel="edit" hidden>
+                <button type="button" data-action="change-pin">Change PIN…</button>
+                <button type="button" data-action="scan-settings">Scan Settings…</button>
+              </div>
+            </div>
+            <div class="menu">
+              <button type="button" class="menu-trigger" data-menu="view">View</button>
+              <div class="menu-panel" data-panel="view" hidden>
+                <button type="button" data-action="refresh">Refresh Status</button>
+              </div>
+            </div>
+            <div class="menu">
+              <button type="button" class="menu-trigger" data-menu="help">Help</button>
+              <div class="menu-panel" data-panel="help" hidden>
+                <button type="button" data-action="about">About Dockgate</button>
+              </div>
+            </div>
+          </nav>
+        </div>
+        <div class="window-controls">
+          <button type="button" class="win-btn" id="btn-minimize" aria-label="Minimize" title="Minimize">
+            <svg viewBox="0 0 10 10" width="10" height="10"><path d="M1 5h8" stroke="currentColor" stroke-width="1.2" /></svg>
+          </button>
+          <button type="button" class="win-btn" id="btn-maximize" aria-label="Maximize" title="Maximize">
+            <svg viewBox="0 0 10 10" width="10" height="10"><rect x="1.2" y="1.2" width="7.6" height="7.6" fill="none" stroke="currentColor" stroke-width="1.2" /></svg>
+          </button>
+          <button type="button" class="win-btn win-close" id="btn-close" aria-label="Close" title="Close">
+            <svg viewBox="0 0 10 10" width="10" height="10"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" stroke-width="1.2" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <main id="main">
+        <section class="screen" id="screen-boot" aria-busy="true">
+          <div class="boot-copy">Opening Dockgate…</div>
+        </section>
+
+        <section class="screen" id="screen-lock" hidden>
+          <div class="lock-shell">
+            <p class="onboarding-step" id="lock-step" hidden>Step 1 of 2 · Security</p>
+            <div class="lock-brand">Dockgate</div>
+            <p class="lock-lead" id="lock-lead">Enter your 6-digit PIN</p>
+            <form id="lock-form" autocomplete="off">
+              <div class="pin-row" id="pin-display" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <input
+                id="pin-input"
+                class="pin-input"
+                type="password"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="6"
+                autocomplete="off"
+                autofocus
+                aria-label="PIN"
+              />
+              <div class="lock-hint" id="lock-hint">Digits only</div>
+              <p class="form-error" id="lock-error" role="alert" hidden></p>
+              <div class="lock-actions" id="lock-actions" hidden>
+                <input
+                  id="pin-confirm"
+                  class="pin-input secondary"
+                  type="password"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  maxlength="6"
+                  autocomplete="off"
+                  placeholder="Confirm PIN"
+                  aria-label="Confirm PIN"
+                  required
+                />
+                <button type="submit" class="btn primary" id="lock-submit">Create PIN & continue</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-setup" hidden>
+          <div class="setup-shell">
+            <p class="onboarding-step">Step 2 of 2 · Projects</p>
+            <h1>Where are your projects?</h1>
+            <p class="setup-lead">
+              Choose the folder that holds your work. Dockgate will scan it for Docker Compose files on every refresh.
+            </p>
+            <form id="setup-form">
+              <label class="field">
+                <span>Projects folder</span>
+                <div class="path-row">
+                  <input id="setup-path" type="text" readonly placeholder="No folder selected" required />
+                  <button type="button" class="btn ghost" id="btn-browse-setup">Browse</button>
+                </div>
+              </label>
+              <label class="field">
+                <span>Scan depth</span>
+                <input id="setup-depth" type="number" min="1" max="6" value="1" required />
+                <span class="field-help">1 = folders inside this path. 2 = their subfolders too.</span>
+              </label>
+              <p class="form-error" id="setup-error" role="alert" hidden></p>
+              <button type="submit" class="btn primary" id="setup-submit">Save & scan projects</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-app" hidden>
+          <div class="page-head">
+            <div>
+              <h1>Projects</h1>
+              <p class="page-sub" id="project-summary">No projects yet</p>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="btn ghost" id="btn-refresh" title="Refresh">Refresh</button>
+              <button type="button" class="btn primary" id="btn-settings">Folder</button>
+            </div>
+          </div>
+
+          <div class="banner" id="docker-banner" hidden>
+            Docker Compose was not found. Install Docker and ensure <code>docker compose</code> works in a terminal.
+          </div>
+
+          <div class="project-list" id="project-list" role="list"></div>
+
+          <div class="empty" id="empty-state" hidden>
+            <h2>No compose projects found</h2>
+            <p id="empty-copy">Nothing with a compose file showed up at this scan depth.</p>
+            <button type="button" class="btn primary" id="btn-settings-empty">Change folder</button>
+          </div>
+        </section>
+      </main>
+
+      <div class="modal-root" id="modal-root" hidden>
+        <div class="modal-backdrop" data-close-modal></div>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+          <h2 id="modal-title">Change PIN</h2>
+          <form id="change-pin-form" autocomplete="off">
+            <label class="field">
+              <span>Current PIN</span>
+              <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" name="current" required />
+            </label>
+            <label class="field">
+              <span>New PIN</span>
+              <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" name="next" required />
+            </label>
+            <label class="field">
+              <span>Confirm new PIN</span>
+              <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" name="confirm" required />
+            </label>
+            <p class="form-error" id="change-pin-error" role="alert" hidden></p>
+            <div class="modal-actions">
+              <button type="button" class="btn ghost" data-close-modal>Cancel</button>
+              <button type="submit" class="btn primary">Save PIN</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="modal-root" id="scan-modal-root" hidden>
+        <div class="modal-backdrop" data-close-scan-modal></div>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="scan-modal-title">
+          <h2 id="scan-modal-title">Projects folder</h2>
+          <form id="scan-form">
+            <label class="field">
+              <span>Projects folder</span>
+              <div class="path-row">
+                <input id="scan-path" type="text" readonly placeholder="No folder selected" required />
+                <button type="button" class="btn ghost" id="btn-browse-scan">Browse</button>
+              </div>
+            </label>
+            <label class="field">
+              <span>Scan depth</span>
+              <input id="scan-depth" type="number" min="1" max="6" value="1" required />
+              <span class="field-help">1 = direct children. 2 = include nested folders.</span>
+            </label>
+            <p class="form-error" id="scan-error" role="alert" hidden></p>
+            <div class="modal-actions">
+              <button type="button" class="btn ghost" data-close-scan-modal>Cancel</button>
+              <button type="submit" class="btn primary">Save & scan</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="toast-host" id="toast-host" aria-live="polite"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

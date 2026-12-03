@@ -1,0 +1,3 @@
+[build]
+# Keep build artifacts inside the project so sandbox/tmp quotas cannot break compiles.
+target-dir = "target"
